@@ -1,0 +1,14 @@
+(* entry.sml -- runs every suite and exits with a status code. *)
+
+fun runAllSuites () =
+  ( Harness.reset ()
+  ; Ac3Tests.run ()
+  ; SolveTests.run ()
+  ; NQueensTests.run ()
+  ; SudokuTests.run ()
+  ; OverConstrainedTests.run ()
+  ; Harness.run () )
+
+fun main () =
+  OS.Process.exit
+    (if runAllSuites () then OS.Process.success else OS.Process.failure)

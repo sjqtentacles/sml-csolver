@@ -1,0 +1,8 @@
+(* MLB for the sml-csolver library: the Basis library plus the constraint
+ * solver sources. Consumers reference this file.
+ *
+ * There are no vendored dependencies; the structure `CSolver` is the only
+ * thing this library exports. *)
+$(SML_LIB)/basis/basis.mlb
+csolver.sig
+csolver.sml

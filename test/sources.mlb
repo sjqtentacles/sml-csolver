@@ -1,0 +1,15 @@
+(* Test executable basis: the constraint-solver library plus the harness,
+   helpers, and per-feature suites. *)
+$(SML_LIB)/basis/basis.mlb
+
+../src/csolver.mlb
+
+harness.sml
+support.sml
+test_ac3.sml
+test_solve.sml
+test_nqueens.sml
+test_sudoku.sml
+test_overconstrained.sml
+entry.sml
+main.sml
