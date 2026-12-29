@@ -88,7 +88,13 @@ struct
   fun equal (x, y) = binary (x, y, fn (a, b) => a = b)
   fun notEqual (x, y) = binary (x, y, fn (a, b) => a <> b)
   fun lessThan (x, y) = binary (x, y, fn (a, b) => a < b)
-  fun offsetNeq (x, y, k) = binary (x, y, fn (a, b) => a <> b + k)
+
+  (* a <> b + k, without computing a sum or difference that may not fit in an
+     int: operands of opposite sign are safe to add, of equal sign to subtract. *)
+  fun offsetNeq (x, y, k) =
+    binary (x, y, fn (a, b) =>
+      if (a >= 0) = (k >= 0) then a - k <> b
+      else (b >= 0) = (k >= 0) orelse a <> b + k)
 
   (* allDifferent: pairwise <> over the distinct unordered pairs. *)
   fun allDifferent names : constraint =
@@ -150,7 +156,15 @@ struct
     let
       (* keep only relations whose both endpoints are known variables *)
       val rels = List.filter (fn { x, y, ... } => known (tbl, x) andalso known (tbl, y)) cons
-      val allArcs = List.concat (List.map arcsOf rels)
+      (* A relation from a variable to itself restricts single values: rel (v, v)
+         must hold. Arcs cannot express that, so filter the domain up front. *)
+      val (selfRels, pairRels) = List.partition (fn { x, y, ... } => x = y) rels
+      val tbl =
+        List.foldl
+          (fn ({ x, rel, ... }, tbl) =>
+             update (tbl, x, List.filter (fn v => rel (v, v)) (lookup (tbl, x))))
+          tbl selfRels
+      val allArcs = List.concat (List.map arcsOf pairRels)
       fun loop (tbl, []) = tbl
         | loop (tbl, (a : arc) :: rest) =
             let
@@ -202,7 +216,7 @@ struct
       (List.map
         (fn { x, y, rel } =>
            if x = v andalso y = v then
-             [(v, fn (a, _) => rel (a, a))]
+             []     (* ac3 has already applied it to the domain *)
            else if x = v then
              [(y, fn (a, b) => rel (a, b))]
            else if y = v then
@@ -210,9 +224,10 @@ struct
            else [])
         cons)
 
-  (* search over the ordered variable list; `assign` maps name -> value for the
-     already-decided prefix. `emit` is folded over every complete solution. *)
-  fun searchAll ({ vars, cons } : problem) =
+  (* the state both searches start from: the variables in the order to assign
+     them, with pruned domains, and the check for extending an assignment.
+     `assign` maps name -> value for the already-decided prefix. *)
+  fun prepare ({ vars, cons } : problem) =
     let
       val pruned = ac3 (vars, cons)
       (* order to assign in: insertion order, with pruned domains *)
@@ -227,6 +242,13 @@ struct
                | NONE => true)            (* partner not yet assigned: defer *)
             rels
         end
+    in
+      (order, consistent)
+    end
+
+  fun searchAll p =
+    let
+      val (order, consistent) = prepare p
 
       (* accumulate complete assignments (reverse-insertion order) into acc *)
       fun go ([], assign, acc) = assign :: acc
@@ -251,8 +273,25 @@ struct
 
   fun solveAll p = searchAll p
 
+  (* the first solution in the same order, stopping as soon as it is found *)
   fun solve p =
-    case searchAll p of
-      [] => NONE
-    | s :: _ => SOME s
+    let
+      val (order, consistent) = prepare p
+      fun go ([], assign) = SOME assign
+        | go ((name, dom) :: rest, assign) =
+            let
+              fun try [] = NONE
+                | try (value :: values) =
+                    if consistent (name, value, assign) then
+                      case go (rest, assign @ [(name, value)]) of
+                        NONE => try values
+                      | found => found
+                    else try values
+            in
+              try dom
+            end
+    in
+      if List.exists (fn (_, d) => List.null d) order then NONE
+      else Option.map sortByName (go (order, []))
+    end
 end

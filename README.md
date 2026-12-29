@@ -17,7 +17,7 @@ no external dependencies, and **deterministic**, byte-identically under both
 
 ## Status
 
-- 48 assertions, green on MLton and Poly/ML.
+- 66 assertions, green on MLton and Poly/ML.
 - Basis library only; no vendored dependencies, builds standalone.
 - Pure and deterministic across compilers: no FFI, no wall-clock, no ambient
   randomness, no threads. The same problem always yields the same solution(s)
@@ -147,7 +147,7 @@ make example     # build + run examples/demo.sml
 make clean
 ```
 
-Both compilers run the same strict-TDD suite (**48 assertions**):
+Both compilers run the same strict-TDD suite (**66 assertions**):
 
 - **AC-3 pruning** — `x < y` trims domain endpoints, `x < y < z` chains down to
   singletons, disjoint-domain `x = y` wipes both domains, and `domains` sorts

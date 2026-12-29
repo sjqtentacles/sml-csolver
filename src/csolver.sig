@@ -50,11 +50,13 @@ sig
   val addConstraint : problem -> constraint -> problem
 
   (* `allDifferent names` constrains every listed variable to take a distinct
-     value. Names that are not variables of the problem are ignored. *)
+     value. Names that are not variables of the problem are ignored. A
+     variable listed twice cannot differ from itself, so it has no solution. *)
   val allDifferent : string list -> constraint
 
   (* `binary (x, y, rel)` constrains variables `x` and `y` so that
-     `rel (vx, vy)` holds for their assigned values `vx`, `vy`. *)
+     `rel (vx, vy)` holds for their assigned values `vx`, `vy`. If `x` and `y`
+     are the same variable, `rel (vx, vx)` must hold. *)
   val binary : string * string * (int * int -> bool) -> constraint
 
   (* Arithmetic convenience constructors, all defined in terms of `binary`. *)
