@@ -43,6 +43,28 @@ struct
       val () = Harness.checkBool "disjoint solve = NONE"
                  (true, not (Option.isSome (C.solve p3)))
 
+      val () = Harness.section "relations from a variable to itself"
+      val x12 = C.addVar (C.make ()) "x" [1, 2]
+      val () = Harness.check "x <> x has no solution"
+                 (C.solveAll (C.addConstraint x12 (C.notEqual ("x", "x"))) = [])
+      val () = Harness.check "x = x changes nothing"
+                 (C.solveAll (C.addConstraint x12 (C.equal ("x", "x")))
+                  = [[("x", 1)], [("x", 2)]])
+      val only2 = C.addConstraint x12 (C.binary ("x", "x", fn (a, b) => a + b = 4))
+      val () = Harness.check "x + x = 4 leaves x = 2"
+                 (C.solve only2 = SOME [("x", 2)])
+      val () = Harness.check "domains shows it" (C.domains only2 = [("x", [2])])
+      val () = Harness.check "and it propagates to neighbours"
+                 (C.domains (C.addConstraint (C.addVar only2 "y" [1, 2, 3])
+                               (C.lessThan ("x", "y")))
+                  = [("x", [2]), ("y", [3])])
+      val () = Harness.check "repeated name in allDifferent has no solution"
+                 (C.solveAll (C.addConstraint (C.addVar (C.addVar (C.make ()) "a" [1, 2]) "b" [1, 2])
+                                (C.allDifferent ["a", "a", "b"])) = [])
+      val () = Harness.check "repeated unknown name is still ignored"
+                 (List.length (C.solveAll (C.addConstraint x12
+                                (C.allDifferent ["x", "z", "z"]))) = 2)
+
       val () = Harness.section "n-queens n=2 and n=3 are unsatisfiable"
       val () = Harness.checkInt "n=2 -> []" (0, List.length (C.solveAll (nQueens 2)))
       val () = Harness.checkInt "n=3 -> []" (0, List.length (C.solveAll (nQueens 3)))

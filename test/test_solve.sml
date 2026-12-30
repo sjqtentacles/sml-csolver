@@ -73,6 +73,40 @@ struct
                     Harness.checkIntList "first solution is 1,2,3"
                       ([1, 2, 3], [valueOf (a, "a"), valueOf (a, "b"), valueOf (a, "c")])
                 | NONE => Harness.check "first solution is 1,2,3" false)
+      val () = Harness.section "solve stops at the first solution"
+      (* 10^20 assignments: finishes only if search stops at the first *)
+      val names = List.tabulate (20, fn i => "v" ^ Int.toString i)
+      val free = List.foldl (fn (n, p) => C.addVar p n (upto (0, 9))) (C.make ()) names
+      val () = Harness.checkIntList "20 free variables are all 0"
+                 (List.map (fn _ => 0) names,
+                  case C.solve free of SOME a => List.map #2 a | NONE => [])
+      val () = Harness.check "solve = head of solveAll, after backtracking"
+                 (C.solve (nQueens 6) = SOME (List.hd (C.solveAll (nQueens 6))))
+
+      val () = Harness.section "offsetNeq near the ends of int"
+      val top = 2147483647
+      val bot = ~2147483647 - 1
+      (* does offsetNeq (x, y, k) allow x = a, y = b? *)
+      fun allows (a, b, k) =
+        Option.isSome (C.solve
+          (C.addConstraint
+             (C.addVar (C.addVar (C.make ()) "x" [a]) "y" [b])
+             (C.offsetNeq ("x", "y", k))))
+        handle Overflow => false
+      val () = Harness.check "0 <> top + 1" (allows (0, top, 1))
+      val () = Harness.check "0 <> bot - 1" (allows (0, bot, ~1))
+      val () = Harness.check "bot <> top + top" (allows (bot, top, top))
+      val () = Harness.check "top = 0 + top" (not (allows (top, 0, top)))
+      val () = Harness.check "top = (top - 1) + 1" (not (allows (top, top - 1, 1)))
+      val () = Harness.check "bot = (bot + 1) - 1" (not (allows (bot, bot + 1, ~1)))
+      val () = Harness.check "bot = 0 + bot" (not (allows (bot, 0, bot)))
+      val () = Harness.check "-1 = top + bot" (not (allows (~1, top, bot)))
+      val near = upto (~3, 3)
+      val () = Harness.check "agrees with x <> y + k on small values"
+                 (List.all (fn a => List.all (fn b => List.all (fn k =>
+                    allows (a, b, k) = (a <> b + k)) near) near) near)
+
+      val () = Harness.section "allDifferent counts every permutation"
       (* there are exactly 3! = 6 permutations *)
       val () = Harness.checkInt "6 permutations" (6, List.length (C.solveAll perm))
     in
